@@ -195,6 +195,7 @@
       "checking": "Проверка наличия обновлений…",
       "up_to_date": "BongoCat %{version} — последняя версия.",
       "available": "Версия BongoCat %{version} доступна для установки.",
+      "scoop_managed": "Доступна версия BongoCat %{version}. Установка управляется Scoop; обновите командой: scoop update bongocat",
       "downloading": "Загрузка… %{percent}%",
       "downloading_unknown": "Загрузка…",
       "downloading_detail": "BongoCat %{version} · %{downloaded} из %{total}",

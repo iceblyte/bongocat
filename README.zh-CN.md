@@ -58,6 +58,25 @@ BongoCat 是一款面向 Windows 和 macOS 的桌面陪伴应用。一只 Live2D
 - 完全开源，代码公开透明，绝不收集任何用户数据。
 - 支持离线运行，无需联网，保护用户隐私。
 
+## 便携版与 Scoop（Windows）
+
+- **绿色便携版：** 从 [portable-releases](https://github.com/iceblyte/portable-releases) 下载
+  `bongocat-v<版本>-windows-x64.zip`，解压后运行 `bongocat-app.exe`。所有数据保存在可执行文件旁的
+  `data` 目录中，删除该文件夹即可完全卸载并清除数据。
+- **Scoop：** 通过配套 bucket 安装：
+
+  ```powershell
+  scoop bucket add iceblyte https://github.com/iceblyte/scoop-bucket
+  scoop install iceblyte/bongocat
+  scoop update iceblyte/bongocat
+  ```
+
+  数据持久化在 `%USERPROFILE%\scoop\persist\bongocat\data`，开始菜单快捷方式为
+  `Scoop Apps\BongoCat.lnk`。
+- **开机自启：** 在设置中开关，通过 Startup 文件夹中的 `BongoCat.lnk` 快捷方式实现，不修改注册表。
+- **检查更新：** 便携版会从 `iceblyte/portable-releases` 下载并校验对应的安装包；Scoop 安装仅提示
+  执行 `scoop update bongocat`。
+
 ## 更多模型
 
 你可以在 [Awesome-BongoCat](https://github.com/ayangweb/Awesome-BongoCat) 里浏览、下载更多猫咪模型，或分享自己的创作。

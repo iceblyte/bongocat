@@ -81,6 +81,16 @@ pub(crate) fn run_check(
                     .with_context(ApplicationLogContext::Result("available")),
             );
         }
+        Ok(UpdateOutcome::ManagedByScoop { release }) => {
+            state.publish(UpdatePhase::ManagedByScoop {
+                release: release_info(engine, release),
+            });
+            record_update_event(
+                application_log,
+                ApplicationLogEvent::new(ApplicationLogCode::UpdateCheckCompleted)
+                    .with_context(ApplicationLogContext::Result("available")),
+            );
+        }
         Ok(UpdateOutcome::Installed { .. }) => {
             // A check never installs anything. Reporting it as a completed install
             // would claim a change that did not happen, so it is reported as the
@@ -196,7 +206,7 @@ pub(crate) fn run_install(
                     .with_context(ApplicationLogContext::Reason("internal")),
             );
         }
-        Ok(UpdateOutcome::Available { .. }) => {
+        Ok(UpdateOutcome::Available { .. }) | Ok(UpdateOutcome::ManagedByScoop { .. }) => {
             state.publish(UpdatePhase::Failed {
                 stage: UpdateFailureStage::Install,
                 code: UpdateErrorCode::Internal,

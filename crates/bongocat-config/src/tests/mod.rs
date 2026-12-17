@@ -12,6 +12,7 @@ use tempfile::tempdir;
 
 mod recovery;
 mod shortcuts;
+mod storage;
 mod store;
 mod validation;
 

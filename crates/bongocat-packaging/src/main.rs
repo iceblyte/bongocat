@@ -411,10 +411,15 @@ impl ReleaseTarget {
     }
 }
 
+/// Product distribution name for the portable archive.
+const PORTABLE_APPLICATION_NAME: &str = "bongocat";
+
 /// One parsed invocation of the packaging tool.
 enum Invocation {
     /// Build and package one release target.
     Package(Options),
+    /// Build the Windows portable archive consumed by `portable-releases`.
+    Portable(Options),
     /// Merge the per-target fragments into the shared release manifest.
     MergeManifest {
         directory: PathBuf,
@@ -448,6 +453,8 @@ options:
   --environment <name>     development | production (default: production)
   --formats <list>         comma separated subset of the target's release
                            artifacts (app,dmg for macOS; nsis for Windows)
+  --portable-zip           build the Windows portable archive instead of the
+                           installer: target/package/bongocat-v<version>-windows-x64.zip
   --merge-manifests <dir>  merge the per-target fragments that follow into the
                            shared release manifest, written to <dir>/latest.json,
                            instead of packaging; takes no other option except
@@ -481,6 +488,7 @@ environment:
         let mut extract_notes: Option<PathBuf> = None;
         let mut key_output: Option<PathBuf> = None;
         let mut fragments = Vec::new();
+        let mut portable_zip = false;
 
         let mut arguments = arguments.into_iter();
         while let Some(argument) = arguments.next() {
@@ -503,6 +511,7 @@ environment:
                     let value = next_value(&mut arguments, "--formats")?;
                     formats = Some(parse_formats(&value)?);
                 }
+                "--portable-zip" => portable_zip = true,
                 "--merge-manifests" => {
                     let directory = next_value(&mut arguments, "--merge-manifests")?;
                     merge_directory = Some(PathBuf::from(directory));
@@ -544,7 +553,8 @@ environment:
         // Neither alternative mode builds anything, so an option that only affects a
         // build is a mistake rather than a no-op, and the two alternatives are mutually
         // exclusive.
-        let build_option = target.is_some() || environment.is_some() || formats.is_some();
+        let build_option =
+            target.is_some() || environment.is_some() || formats.is_some() || portable_zip;
         if let Some(file) = key_output {
             if build_option || merge_directory.is_some() || release_notes.is_some() {
                 return failure(
@@ -574,12 +584,22 @@ environment:
         }
 
         let Some(directory) = merge_directory else {
-            return Ok(Self::Package(Options {
+            let options = Options {
                 target,
                 environment: environment.unwrap_or_else(|| "production".to_owned()),
                 formats,
-            }));
+            };
+            if portable_zip {
+                if options.formats.is_some() {
+                    return failure("--portable-zip cannot be combined with --formats");
+                }
+                return Ok(Self::Portable(options));
+            }
+            return Ok(Self::Package(options));
         };
+        if portable_zip {
+            return failure("--portable-zip cannot be combined with --merge-manifests");
+        }
         if build_option {
             return failure(
                 "--merge-manifests cannot be combined with --target, --environment or --formats",
@@ -637,6 +657,8 @@ fn execute(invocation: Invocation) -> Result<(&'static str, Vec<PathBuf>)> {
         Invocation::Package(options) => {
             package(options).map(|artifacts| ("Build completed successfully.", artifacts))
         }
+        Invocation::Portable(options) => portable_package(options)
+            .map(|artifacts| ("Portable archive built successfully.", artifacts)),
         Invocation::MergeManifest {
             directory,
             fragments,
@@ -742,6 +764,133 @@ fn package(options: Options) -> Result<Vec<PathBuf>> {
     }
     verify_artifacts(target, &artifacts)?;
     Ok(artifacts)
+}
+
+/// Builds the Windows portable archive consumed by `portable-releases`.
+///
+/// The archive carries one top-level directory named
+/// `bongocat-v<version>-windows-x64`, which is the Scoop manifest's `extract_dir`.
+/// Its `portable` marker switches the runtime to `data` beside the executable,
+/// which Scoop persists as `persist/bongocat/data`.
+fn portable_package(options: Options) -> Result<Vec<PathBuf>> {
+    let workspace = workspace_root()?;
+    let target = match options.target {
+        Some(target) => target,
+        None => ReleaseTarget::host()?,
+    };
+    if target != ReleaseTarget::WindowsX86_64 {
+        return failure(format!(
+            "--portable-zip only supports x86_64-pc-windows-msvc, got {}",
+            target.triple()
+        ));
+    }
+    build_application(&workspace, target, &options.environment)?;
+    let provenance = write_provenance(
+        &workspace,
+        target,
+        &options.environment,
+        environment_features(&options.environment),
+    )?;
+    let models = stage_model_resources(&workspace)?;
+    let version = env!("CARGO_PKG_VERSION");
+    let top = format!("{PORTABLE_APPLICATION_NAME}-v{version}-windows-x64");
+    let output = workspace.join(OUTPUT_DIRECTORY);
+    let package = output.join(&top);
+    if package.exists() {
+        fs::remove_dir_all(&package)?;
+    }
+    let resources = package.join(RESOURCE_DIRECTORY);
+    fs::create_dir_all(&resources)?;
+    copy_resource_tree(&models, &resources.join(MODEL_DIRECTORY))?;
+    fs::copy(&provenance, resources.join(PROVENANCE_FILE))?;
+    discard_staged_resources(&workspace);
+    let executable = workspace
+        .join("target")
+        .join(target.triple())
+        .join("release")
+        .join(format!("{APPLICATION_BINARY}.exe"));
+    if !executable.is_file() {
+        return failure(format!(
+            "missing built executable at {}",
+            executable.display()
+        ));
+    }
+    fs::copy(
+        &executable,
+        package.join(format!("{APPLICATION_BINARY}.exe")),
+    )?;
+    fs::write(package.join("portable"), b"portable\n")?;
+    let license = workspace.join("LICENSE");
+    if license.is_file() {
+        fs::copy(&license, package.join("LICENSE"))?;
+    }
+    let archive = output.join(format!("{top}.zip"));
+    if archive.exists() {
+        fs::remove_file(&archive)?;
+    }
+    write_zip_directory(&package, &top, &archive)?;
+    verify_portable_archive(&archive, &top)?;
+    Ok(vec![archive, package])
+}
+
+fn write_zip_directory(source: &Path, top: &str, archive: &Path) -> Result<()> {
+    let file = fs::File::create(archive)?;
+    let mut writer = zip::ZipWriter::new(file);
+    let options = zip::write::SimpleFileOptions::default()
+        .compression_method(zip::CompressionMethod::Deflated);
+    fn add_entry(
+        writer: &mut zip::ZipWriter<fs::File>,
+        options: zip::write::SimpleFileOptions,
+        path: &Path,
+        prefix: &str,
+    ) -> Result<()> {
+        for entry in fs::read_dir(path)? {
+            let entry = entry?;
+            let child = entry.path();
+            let name = entry.file_name().to_string_lossy().replace('\\', "/");
+            let entry_name = format!("{prefix}/{name}");
+            if child.is_dir() {
+                writer.add_directory(entry_name.clone(), options)?;
+                add_entry(writer, options, &child, &entry_name)?;
+            } else {
+                writer.start_file(entry_name, options)?;
+                let mut file = fs::File::open(&child)?;
+                std::io::copy(&mut file, writer)?;
+            }
+        }
+        Ok(())
+    }
+    add_entry(&mut writer, options, source, top)?;
+    writer.finish()?;
+    Ok(())
+}
+
+fn verify_portable_archive(archive: &Path, top: &str) -> Result<()> {
+    let file = fs::File::open(archive)?;
+    let mut zip = zip::ZipArchive::new(file)?;
+    let expected = [
+        format!("{top}/{APPLICATION_BINARY}.exe"),
+        format!("{top}/portable"),
+        format!("{top}/resources/{PROVENANCE_FILE}"),
+        format!("{top}/resources/{MODEL_DIRECTORY}/standard"),
+    ];
+    for name in &expected {
+        let directory_prefix = format!("{name}/");
+        let present = (0..zip.len()).any(|index| {
+            zip.by_index(index)
+                .ok()
+                .and_then(|entry| {
+                    entry.name().ok().map(|entry_name| {
+                        entry_name == name.as_str() || entry_name.starts_with(&directory_prefix)
+                    })
+                })
+                .unwrap_or(false)
+        });
+        if !present {
+            return failure(format!("portable archive is missing {name}"));
+        }
+    }
+    Ok(())
 }
 
 /// The formats handed to `cargo-packager`.

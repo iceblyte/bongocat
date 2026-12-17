@@ -195,6 +195,7 @@
       "checking": "正在檢查更新…",
       "up_to_date": "BongoCat %{version} 已是最新版本。",
       "available": "BongoCat %{version} 可以安裝。",
+      "scoop_managed": "BongoCat %{version} 可以更新。目前為 Scoop 安裝，請在終端執行 scoop update bongocat 更新。",
       "downloading": "正在下載… %{percent}%",
       "downloading_unknown": "正在下載…",
       "downloading_detail": "BongoCat %{version} · %{downloaded} / %{total}",

@@ -29,12 +29,14 @@
 #![forbid(unsafe_code)]
 
 mod diagnostics;
+mod portable;
 mod release;
 mod runtime;
 
 pub use diagnostics::{
     UpdateDiagnostics, UpdateDiagnosticsTracker, UpdateErrorCode, is_stable_error_code,
 };
+pub use portable::run_apply_update_helper;
 pub use release::{HOST_TARGET_TRIPLE, ReleaseChannel, ReleaseConfiguration, UpdateTargetTriple};
 pub use runtime::{
     GITHUB_PROXY_PREFIXES, PLUGIN_CATALOG_URL, PLUGIN_RELEASE_SIGNING_KEY, RELEASE_BINARY_NAME,

@@ -274,6 +274,30 @@ pub(crate) fn take_update_restart_request(cx: &mut App) -> bool {
         .is_some_and(bongocat_app::ApplicationUpdateService::take_restart_request)
 }
 
+/// Begin the product's orderly shutdown after a portable update was staged.
+///
+/// The staged helper waits for this process to exit and then replaces the program
+/// files, so the shutdown must go through the documented product sequence rather
+/// than terminating the process directly.
+#[cfg(target_os = "windows")]
+pub(crate) fn poll_update_restart(cx: &mut App) -> bool {
+    if !cx.has_global::<ProductCoordinator>() {
+        return false;
+    }
+    let requested = take_update_restart_request(cx);
+    let installed = matches!(
+        published_update_phase(cx),
+        Some(bongocat_ui_protocol::UpdatePhase::Installed { .. })
+    );
+    if !requested && !installed {
+        return false;
+    }
+    cx.global::<ProductCoordinator>()
+        .shutdown_requested
+        .store(true, Ordering::Release);
+    true
+}
+
 /// How long a completed install stays visible before the process is replaced.
 ///
 /// The install already succeeded at this point and the running build is executing the

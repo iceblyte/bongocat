@@ -29,6 +29,8 @@ pub enum UpdateOutcome {
     UpToDate,
     /// A newer release exists; nothing was installed.
     Available { release: UpdateRelease },
+    /// A newer release exists, but Scoop manages this installation.
+    ManagedByScoop { release: UpdateRelease },
     /// The release was installed.
     Installed { version: String },
 }
@@ -38,7 +40,7 @@ impl UpdateOutcome {
     pub fn release(&self) -> Option<UpdateRelease> {
         match self {
             Self::UpToDate => None,
-            Self::Available { release } => Some(release.clone()),
+            Self::Available { release } | Self::ManagedByScoop { release } => Some(release.clone()),
             Self::Installed { version } => Some(UpdateRelease {
                 version: version.clone(),
                 notes: None,

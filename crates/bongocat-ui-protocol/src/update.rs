@@ -172,6 +172,8 @@ pub enum UpdatePhase {
     UpToDate,
     /// A newer release exists and nothing has been downloaded yet.
     Available { release: UpdateReleaseInfo },
+    /// A newer release exists and this installation is managed by Scoop.
+    ManagedByScoop { release: UpdateReleaseInfo },
     /// The payload is being transferred.
     Downloading {
         release: UpdateReleaseInfo,
@@ -214,6 +216,7 @@ impl UpdatePhase {
     pub fn release(&self) -> Option<&UpdateReleaseInfo> {
         match self {
             Self::Available { release }
+            | Self::ManagedByScoop { release }
             | Self::Downloading { release, .. }
             | Self::Verifying { release }
             | Self::Installing { release } => Some(release),
@@ -233,7 +236,10 @@ impl UpdatePhase {
 
     /// Whether the window should offer to check again.
     pub const fn offers_check(&self) -> bool {
-        matches!(self, Self::Idle | Self::UpToDate | Self::Failed { .. })
+        matches!(
+            self,
+            Self::Idle | Self::UpToDate | Self::ManagedByScoop { .. } | Self::Failed { .. }
+        )
     }
 
     /// Whether the window should offer to restart into the installed build.

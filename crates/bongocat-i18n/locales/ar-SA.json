@@ -195,6 +195,7 @@
       "checking": "جارٍ البحث عن تحديثات…",
       "up_to_date": "BongoCat %{version} هو أحدث إصدار.",
       "available": "يمكن تثبيت BongoCat %{version}.",
+      "scoop_managed": "يتوفر BongoCat %{version}. هذا التثبيت مُدار بواسطة Scoop؛ حدّثه بالأمر: scoop update bongocat",
       "downloading": "جارٍ التنزيل… %{percent}%",
       "downloading_unknown": "جارٍ التنزيل…",
       "downloading_detail": "BongoCat %{version} · %{downloaded} من %{total}",

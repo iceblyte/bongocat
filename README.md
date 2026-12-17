@@ -62,6 +62,27 @@ Inspired by [Bongo-Cat-Mver](https://github.com/MMmmmoko/Bongo-Cat-Mver) by
 - Fully open source, public code, and no collection of user data.
 - Works offline with no network access, so your privacy is protected.
 
+## Portable and Scoop (Windows)
+
+- **Portable:** download `bongocat-v<version>-windows-x64.zip` from
+  [portable-releases](https://github.com/iceblyte/portable-releases), extract it and run
+  `bongocat-app.exe`. All data is stored in the `data` folder beside the executable; deleting the
+  folder removes the application and its data.
+- **Scoop:** install from the companion bucket:
+
+  ```powershell
+  scoop bucket add iceblyte https://github.com/iceblyte/scoop-bucket
+  scoop install iceblyte/bongocat
+  scoop update iceblyte/bongocat
+  ```
+
+  Data is persisted in `%USERPROFILE%\scoop\persist\bongocat\data` and the Start Menu shortcut is
+  `Scoop Apps\BongoCat.lnk`.
+- **Start at login:** enabled in settings through the `BongoCat.lnk` shortcut in the Startup
+  folder; the registry is never modified.
+- **Updates:** portable builds download and verify the matching archive from
+  `iceblyte/portable-releases`; Scoop installations are updated with `scoop update bongocat`.
+
 ## More models
 
 You can browse and download more cat models, or share your own, in

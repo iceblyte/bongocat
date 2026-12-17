@@ -230,6 +230,9 @@ pub(crate) mod tests {
             UpdatePhase::Available {
                 release: release(None),
             },
+            UpdatePhase::ManagedByScoop {
+                release: release(Some(notes)),
+            },
             UpdatePhase::Downloading {
                 release: release(Some(notes)),
                 progress: progress(48 * 1024 * 1024, Some(120 * 1024 * 1024)),

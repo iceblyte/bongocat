@@ -116,7 +116,7 @@ use product_windows::{
 };
 #[cfg(target_os = "windows")]
 use product_windows::{
-    apply_taskbar_icon_visibility, product_taskbar_icon_state, take_update_restart_request,
+    apply_taskbar_icon_visibility, poll_update_restart, product_taskbar_icon_state,
 };
 use product_windows::{
     ensure_settings_window, handle_shortcut_toggle_settings, open_update_window_and_check,
@@ -296,6 +296,9 @@ fn build_single_instance_environment() -> SingleInstanceEnvironment {
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
+    if let Some(exit_code) = bongocat_update::run_apply_update_helper() {
+        std::process::exit(exit_code);
+    }
     let run_options = match RunOptions::parse(env::args().skip(1)) {
         Ok(options) => options,
         Err(error) if error.help => {
@@ -915,7 +918,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                                 Timer::after(AUTOMATIC_UPDATE_CHECK_SETTLE_INTERVAL).await;
                                 match cx.update(published_update_phase) {
                                     Some(bongocat_ui_protocol::UpdatePhase::Checking) => continue,
-                                    Some(bongocat_ui_protocol::UpdatePhase::Available { .. }) => {
+                                    Some(
+                                        bongocat_ui_protocol::UpdatePhase::Available { .. }
+                                        | bongocat_ui_protocol::UpdatePhase::ManagedByScoop {
+                                            ..
+                                        },
+                                    ) => {
                                         // Surface the result rather than leaving it for
                                         // the user to discover. The window is a singleton,
                                         // so a second automatic check cannot stack one.
@@ -1078,15 +1086,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     let result = cx.update(|cx| apply_dock_icon_visibility(cx, request.visible));
                     let _ = request.reply.send(result);
                 }
-                // Only macOS observes a completed install: the Windows install path
-                // hands the payload to the NSIS installer and exits the process before
-                // returning, so the request is consumed and nothing else happens there.
-                #[cfg(target_os = "macos")]
                 if cx.update(poll_update_restart) {
                     break;
                 }
-                #[cfg(target_os = "windows")]
-                let _ = cx.update(take_update_restart_request);
                 let action = cx.update(|cx| {
                     cx.try_global::<ProductCoordinator>()
                         .and_then(|coordinator| coordinator.system_menu.as_ref())

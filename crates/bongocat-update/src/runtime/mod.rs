@@ -93,6 +93,7 @@ pub struct UpdateRuntime {
     pub(crate) configuration: ReleaseConfiguration,
     pub(crate) current_version: &'static str,
     pub(crate) diagnostics: UpdateDiagnosticsTracker,
+    portable: Option<crate::portable::PortableTarget>,
 }
 
 impl UpdateRuntime {
@@ -105,6 +106,7 @@ impl UpdateRuntime {
             configuration,
             current_version,
             diagnostics,
+            portable: None,
         }
     }
 
@@ -114,7 +116,7 @@ impl UpdateRuntime {
         current_version: &'static str,
         diagnostics: UpdateDiagnosticsTracker,
     ) -> Self {
-        Self::new(
+        let mut runtime = Self::new(
             ReleaseConfiguration::for_current_build(
                 environment,
                 RELEASE_REPOSITORY_OWNER,
@@ -124,7 +126,14 @@ impl UpdateRuntime {
             ),
             current_version,
             diagnostics,
-        )
+        );
+        if let Some(distribution) = crate::portable::PortableDistribution::current() {
+            runtime.portable = Some(crate::portable::PortableTarget {
+                distribution,
+                environment: environment.directory_name(),
+            });
+        }
+        runtime
     }
 
     /// The release channel this build is bound to.
@@ -151,7 +160,7 @@ impl UpdateRuntime {
         if !self.configuration.channel.is_enabled() {
             return Some(UpdateUnavailability::DevelopmentChannel);
         }
-        if configured_signing_key(RELEASE_SIGNING_KEY).is_none() {
+        if self.portable.is_none() && configured_signing_key(RELEASE_SIGNING_KEY).is_none() {
             return Some(UpdateUnavailability::SigningKeyMissing);
         }
         None
@@ -342,6 +351,15 @@ impl UpdateRuntime {
     /// Derived from the immutable release identity, so the update window can offer a
     /// link without owning the repository layout itself.
     pub fn release_page_url(&self, version: &str) -> Option<String> {
+        if self.portable.is_some() {
+            return Some(format!(
+                "https://github.com/{}/{}/releases/tag/{}{}",
+                crate::portable::RELEASES_OWNER,
+                crate::portable::RELEASES_REPOSITORY,
+                crate::portable::TAG_PREFIX,
+                version.trim_start_matches('v'),
+            ));
+        }
         let configuration = self.configuration;
         Some(format!(
             "https://github.com/{}/{}/releases/tag/v{}",
@@ -352,6 +370,9 @@ impl UpdateRuntime {
     }
 
     pub(crate) fn check_inner(&self) -> Result<UpdateOutcome, UpdateError> {
+        if let Some(target) = &self.portable {
+            return crate::portable::check(self.current_version, &target.distribution);
+        }
         match self.fetch_manifest()? {
             ManifestFetch::UpToDate => Ok(UpdateOutcome::UpToDate),
             ManifestFetch::Offered(update) => Ok(UpdateOutcome::Available {
@@ -415,6 +436,14 @@ impl UpdateRuntime {
         &self,
         observe: impl Fn(UpdateEvent),
     ) -> Result<UpdateOutcome, UpdateError> {
+        if let Some(target) = &self.portable {
+            return crate::portable::install(
+                self.current_version,
+                &target.distribution,
+                target.environment,
+                &observe,
+            );
+        }
         match self.fetch_manifest()? {
             ManifestFetch::UpToDate => Ok(UpdateOutcome::UpToDate),
             ManifestFetch::Offered(update) => {

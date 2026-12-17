@@ -195,6 +195,7 @@
       "checking": "Đang kiểm tra cập nhật…",
       "up_to_date": "BongoCat %{version} là bản mới nhất.",
       "available": "Có thể cài đặt BongoCat %{version}.",
+      "scoop_managed": "Đã có BongoCat %{version}. Bản cài đặt này được Scoop quản lý; hãy cập nhật bằng: scoop update bongocat",
       "downloading": "Đang tải… %{percent}%",
       "downloading_unknown": "Đang tải…",
       "downloading_detail": "BongoCat %{version} · %{downloaded} trên %{total}",

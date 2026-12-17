@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### ✨ Features
+
+- Added a portable Windows archive and a Scoop package: application data stays in the `data` folder beside the executable (persisted by Scoop), start at login uses a shortcut in the Startup folder instead of Task Scheduler, and update checks use `iceblyte/portable-releases` (portable builds install the archive; Scoop builds point to `scoop update bongocat`).
+
 ## 2.4.1 - 2026-10-28
 
 ### 🎨 Interface

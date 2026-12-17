@@ -195,6 +195,7 @@
       "checking": "Recherche de mises à jour…",
       "up_to_date": "BongoCat %{version} est la dernière version.",
       "available": "BongoCat %{version} peut être installé.",
+      "scoop_managed": "BongoCat %{version} est disponible. Cette installation est gérée par Scoop ; mettez-la à jour avec : scoop update bongocat",
       "downloading": "Téléchargement… %{percent} %",
       "downloading_unknown": "Téléchargement…",
       "downloading_detail": "BongoCat %{version} · %{downloaded} sur %{total}",

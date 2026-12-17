@@ -10,7 +10,11 @@ publish.workspace = true
 [dependencies]
 bongocat-config.workspace = true
 cargo-packager-updater.workspace = true
+semver.workspace = true
+sha2.workspace = true
 thiserror.workspace = true
+ureq.workspace = true
+zip.workspace = true
 
 [dev-dependencies]
 cargo-packager.workspace = true

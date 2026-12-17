@@ -1,5 +1,11 @@
 # 更新日志
 
+## Unreleased
+
+### ✨ 新功能
+
+- 新增 Windows 便携版压缩包与 Scoop 安装包：应用数据保存在可执行文件旁的 `data` 目录（Scoop 通过 persist 持久化），开机自启改为 Startup 文件夹快捷方式而非任务计划程序，检查更新改为使用 `iceblyte/portable-releases`（便携版直接安装新压缩包，Scoop 版仅提示执行 `scoop update bongocat`）。
+
 ## 2.4.1 - 2026-10-28
 
 ### 🎨 界面

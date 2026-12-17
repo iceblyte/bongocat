@@ -59,8 +59,6 @@ pub use startup_item::{
 mod startup_item_native;
 #[cfg(target_os = "windows")]
 mod startup_item_windows;
-#[cfg(any(target_os = "windows", test))]
-mod startup_task;
 
 mod startup_permission;
 pub use startup_permission::{

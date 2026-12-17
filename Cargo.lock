@@ -999,6 +999,7 @@ dependencies = [
  "tar",
  "tempfile",
  "thiserror 2.0.21",
+ "zip 9.0.2",
 ]
 
 [[package]]
@@ -1182,9 +1183,13 @@ dependencies = [
  "cargo-packager",
  "cargo-packager-updater",
  "flate2",
+ "semver",
  "serde_json",
+ "sha2 0.11.1",
  "tar",
  "thiserror 2.0.21",
+ "ureq",
+ "zip 9.0.2",
 ]
 
 [[package]]

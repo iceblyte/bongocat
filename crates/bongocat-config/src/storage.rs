@@ -44,6 +44,21 @@ pub struct StorageLayout {
     pub locks: PathBuf,
 }
 
+#[cfg(any(target_os = "windows", test))]
+pub(crate) fn application_root_for_executable(
+    executable: &Path,
+    environment: BuildEnvironment,
+) -> Option<StorageLayout> {
+    let folder = executable.parent()?;
+    if !folder.join(PORTABLE_MARKER_FILE_NAME).is_file() {
+        return None;
+    }
+    Some(StorageLayout::under_application_root(
+        folder.join(PORTABLE_DATA_DIRECTORY_NAME),
+        environment,
+    ))
+}
+
 impl StorageLayout {
     pub fn under_application_root(
         application_root: impl AsRef<Path>,
@@ -100,10 +115,25 @@ pub fn platform_layout(
     Ok(StorageLayout::under_application_root(root, environment))
 }
 
+/// Marker file a portable release carries beside the executable.
+///
+/// The Scoop package extracts the same portable archive, so its install folder
+/// carries the marker too and its `data` folder is linked into the Scoop persist
+/// store by the manifest.
+pub const PORTABLE_MARKER_FILE_NAME: &str = "portable";
+
+/// Data folder beside the executable; the Scoop manifest persists this folder.
+pub const PORTABLE_DATA_DIRECTORY_NAME: &str = "data";
+
 #[cfg(target_os = "windows")]
 pub fn platform_layout(
     environment: BuildEnvironment,
 ) -> Result<StorageLayout, PlatformStorageError> {
+    if let Ok(executable) = std::env::current_exe()
+        && let Some(layout) = application_root_for_executable(&executable, environment)
+    {
+        return Ok(layout);
+    }
     let root = dirs::data_dir()
         .ok_or(PlatformStorageError::DataDirectoryUnavailable)?
         .join(BUNDLE_ID);
