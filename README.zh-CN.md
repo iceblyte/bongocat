@@ -77,6 +77,28 @@ BongoCat 是一款面向 Windows 和 macOS 的桌面陪伴应用。一只 Live2D
 - **检查更新：** 便携版会从 `iceblyte/portable-releases` 下载并校验对应的安装包；Scoop 安装仅提示
   执行 `scoop update bongocat`。
 
+### 管理员权限提示（Windows）
+
+BongoCat 通过 Raw Input 接收键盘和鼠标输入。未以管理员身份启动时，会出现“建议以管理员权限运行”
+提示，因为 Windows 不会把发往管理员窗口的输入传给普通权限的进程。
+
+- **稍后设置：** 继续以普通权限使用 BongoCat，普通应用中的输入仍可正常接收，也不会写入注册表。
+  这是保持便携版完全自包含的推荐选择。
+- **退出并前往设置：** 该按钮只会在资源管理器中定位 `bongocat-app.exe` 并退出 BongoCat，以便解除
+  程序占用；它本身不会修改权限，也不会写注册表。
+- **本次以管理员身份运行：** 右键 `bongocat-app.exe` →「以管理员身份运行」。不会留下持久的兼容性
+  标记，但每次启动都会弹出 UAC 确认。
+- **始终以管理员身份运行：** 右键 `bongocat-app.exe` →「属性 → 兼容性 → 以管理员身份运行此程序」。
+  Windows 会把该兼容性标记保存在注册表
+  `HKCU\Software\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Layers`
+  （值名称为 exe 完整路径，数据为 `~ RUNASADMIN`）。该注册表项位于便携目录之外，删除便携目录后
+  仍然存在；取消勾选该选项（或删除对应值）才能恢复无痕。如果同时开启了开机自启，`BongoCat.lnk`
+  在登录时也会触发 UAC。Scoop 安装同样如此，该兼容性标记在 `scoop uninstall` 后仍会保留。
+
+以管理员身份运行不会改变 BongoCat 的数据位置：便携版仍使用可执行文件旁的 `data` 目录（Scoop 版
+仍使用 `persist\bongocat\data`），应用本身也不会因为提权或开机自启去写注册表。只有上述 Windows
+兼容性标记会在程序目录之外留下持久记录。
+
 ## 更多模型
 
 你可以在 [Awesome-BongoCat](https://github.com/ayangweb/Awesome-BongoCat) 里浏览、下载更多猫咪模型，或分享自己的创作。

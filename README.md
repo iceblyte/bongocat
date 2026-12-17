@@ -83,6 +83,35 @@ Inspired by [Bongo-Cat-Mver](https://github.com/MMmmmoko/Bongo-Cat-Mver) by
 - **Updates:** portable builds download and verify the matching archive from
   `iceblyte/portable-releases`; Scoop installations are updated with `scoop update bongocat`.
 
+### Administrator prompt (Windows)
+
+BongoCat receives keyboard and mouse input through Raw Input. When it starts without administrator
+privileges, it shows a "Recommend running with administrator access" prompt, because Windows does
+not deliver input aimed at elevated windows to a non-elevated process.
+
+- **Later:** keep using BongoCat without elevation. Input from normal applications works, and
+  nothing is written to the registry. This is the recommended choice for a fully self-contained
+  portable copy.
+- **Exit and open Settings:** the primary button only reveals `bongocat-app.exe` in File Explorer
+  and exits BongoCat so the executable is unlocked; it does not change permissions or write the
+  registry by itself.
+- **Run as administrator for one session:** right-click `bongocat-app.exe` and choose
+  **Run as administrator**. This leaves no persistent compatibility entry, but Windows shows a UAC
+  prompt every time.
+- **Always run as administrator:** `bongocat-app.exe` → **Properties → Compatibility → Run this
+  program as an administrator**. Windows stores this compatibility flag in the registry under
+  `HKCU\Software\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Layers` (value name: the full
+  executable path, value data: `~ RUNASADMIN`). That entry is outside the portable folder and is not
+  removed when the folder is deleted, so uncheck the option (or remove the value) to restore a clean
+  portable footprint. If the `BongoCat.lnk` Startup shortcut is enabled, the shortcut also triggers
+  UAC at sign-in. The same applies to Scoop installations: the compatibility entry remains after
+  `scoop uninstall`.
+
+Running BongoCat as administrator does not change where the application stores its data: the
+portable copy still uses `data` beside the executable (Scoop still uses `persist\bongocat\data`),
+and the app itself does not write to the registry for elevation or autostart. Only the Windows
+compatibility flag described above adds a persistent entry outside the program folder.
+
 ## More models
 
 You can browse and download more cat models, or share your own, in
